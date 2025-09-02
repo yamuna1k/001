@@ -1,1 +1,245 @@
- 
+ <!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EmotionSense — จับอารมณ์จากใบหน้า</title>
+  <meta name="description" content="หน้าเว็บเดโมสำหรับจับอารมณ์จากใบหน้า เรียกใช้ API จริงแบบง่าย โฟกัสอย่างเดียว" />
+  <meta name="theme-color" content="#7c3aed" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body{ font-family:'Kanit',system-ui,-apple-system,Sego UI,Roboto,Ubuntu,"Helvetica Neue",Arial,"Noto Sans",sans-serif }
+    .card{ background: linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.85)); backdrop-filter: blur(10px); }
+    @media(prefers-color-scheme:dark){ body{ background:#0b1020; } }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-purple-50 to-indigo-50 text-gray-800">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/80 backdrop-blur border-b border-black/5">
+    <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="inline-grid place-items-center w-9 h-9 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white">😊</span>
+        <h1 class="text-lg md:text-xl font-bold">EmotionSense</h1>
+        <span class="hidden sm:inline text-gray-500">— จับอารมณ์จากใบหน้า</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="themeToggle" class="w-10 h-10 grid place-items-center rounded-lg border border-black/10 hover:bg-gray-50" title="สลับโหมด">🌗</button>
+        <a href="#guide" class="text-sm text-purple-700 hover:underline">วิธีใช้</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="max-w-5xl mx-auto px-4 py-10">
+    <section class="grid lg:grid-cols-2 gap-8 items-start">
+      <!-- Left: Camera & Actions -->
+      <div class="card rounded-2xl shadow-xl border border-black/5 p-5">
+        <h2 class="text-xl font-semibold">กล้อง & การจับภาพ</h2>
+        <p class="text-gray-600 text-sm mt-1">เปิดกล้อง > ถ่ายรูป > วิเคราะห์อารมณ์</p>
+
+        <div id="cameraWrap" class="mt-4 grid place-items-center">
+          <div id="placeholder" class="aspect-[4/3] w-full max-w-[560px] grid place-items-center rounded-xl border border-dashed border-gray-300 text-gray-400">
+            <div class="text-center p-6">
+              <div class="text-5xl">📷</div>
+              <div class="mt-2">ยังไม่มีกล้องทำงาน</div>
+              <div class="text-xs text-gray-500 mt-1">กด “เริ่มกล้อง” เพื่อเริ่ม</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap gap-3">
+          <button id="startBtn" class="px-4 py-2 rounded-lg bg-purple-600 text-white hover:bg-purple-700">เริ่มกล้อง</button>
+          <button id="snapBtn" class="px-4 py-2 rounded-lg border border-black/10 disabled:opacity-40" disabled>📸 ถ่ายรูป</button>
+          <button id="retakeBtn" class="px-4 py-2 rounded-lg border border-black/10 hidden">ถ่ายใหม่</button>
+          <button id="analyzeBtn" class="px-4 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40" disabled>🔎 วิเคราะห์</button>
+        </div>
+
+        <p id="hint" class="text-xs text-gray-500 mt-3">* ใบหน้าอยู่กลางเฟรม แสงเพียงพอ จะได้ผลลัพธ์แม่นยำขึ้น</p>
+      </div>
+
+      <!-- Right: Result -->
+      <div class="card rounded-2xl shadow-xl border border-black/5 p-5">
+        <h2 class="text-xl font-semibold">ผลลัพธ์</h2>
+        <div id="resultBox" class="mt-4 grid gap-4">
+          <div class="rounded-xl bg-white border border-black/5 p-5">
+            <div class="text-sm text-gray-500">อารมณ์ที่ตรวจพบ</div>
+            <div class="flex items-center gap-3 mt-2">
+              <div id="emoEmoji" class="text-4xl">🙂</div>
+              <div class="flex-1">
+                <div id="emoLabel" class="text-2xl font-bold">—</div>
+                <div class="h-2 bg-gray-200 rounded-full mt-2 overflow-hidden">
+                  <div id="emoBar" class="h-2 bg-purple-600 rounded-full w-0"></div>
+                </div>
+                <div id="emoScore" class="text-xs text-gray-500 mt-1">ความเชื่อมั่น: —</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-white border border-black/5 p-5">
+            <div class="text-sm text-gray-500 mb-2">ภาพล่าสุด</div>
+            <img id="shotImg" class="w-full max-w-[560px] rounded-lg hidden" alt="snapshot" />
+            <div id="noShot" class="text-gray-400 text-sm">— ยังไม่มีภาพ</div>
+          </div>
+
+          <div class="rounded-xl bg-white border border-black/5 p-5">
+            <div class="text-sm text-gray-500">ประวัติ (ล่าสุดก่อน)</div>
+            <ul id="history" class="mt-2 grid gap-2 text-sm text-gray-700"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Guide -->
+    <section id="guide" class="mt-12">
+      <h3 class="text-lg font-semibold mb-2">วิธีใช้ / ตั้งค่า API</h3>
+      <ol class="list-decimal ml-6 text-gray-700 space-y-1">
+        <li>กด “เริ่มกล้อง” → “ถ่ายรูป” → “วิเคราะห์”</li>
+        <li>ตั้งค่า API base ด้านล่างในสคริปต์ (ค่าเริ่มเป็นตัวอย่าง)</li>
+        <li>รูปแบบ API ที่คาดหวัง:<br>
+          <code class="bg-gray-100 px-2 py-1 rounded">POST {API_BASE}/emotion/detect</code><br>
+          ส่ง <code>{ image: "data:image/png;base64,..." }</code><br>
+          ตอบ <code>{ emotion: "happy", score: 0.93 }</code> หรือ <code>{ predictions:[{label,score},...] }</code>
+        </li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="text-center text-xs text-gray-500 py-8">© 2025 EmotionSense</footer>
+
+  <script>
+    // ===== CONFIG =====
+    const API_BASE = 'https://api.luxand.cloud'; // ← เปลี่ยนเป็นโดเมนจริงของคุณ
+    const API_KEY = 'YOUR_LUXAND_API_KEY';
+    // ===== THEME =====
+    document.getElementById('themeToggle').addEventListener('click',()=>{
+      document.documentElement.classList.toggle('dark');
+      document.body.classList.toggle('bg-gray-950');
+      document.body.classList.toggle('text-gray-100');
+    });
+
+    // ===== CAMERA =====
+    let stream=null, videoEl=null, shotData=null;
+    const cameraWrap=document.getElementById('cameraWrap');
+    const placeholder=document.getElementById('placeholder');
+    const startBtn=document.getElementById('startBtn');
+    const snapBtn=document.getElementById('snapBtn');
+    const analyzeBtn=document.getElementById('analyzeBtn');
+    const retakeBtn=document.getElementById('retakeBtn');
+
+    const shotImg=document.getElementById('shotImg');
+    const noShot=document.getElementById('noShot');
+
+    const emoEmoji=document.getElementById('emoEmoji');
+    const emoLabel=document.getElementById('emoLabel');
+    const emoBar=document.getElementById('emoBar');
+    const emoScore=document.getElementById('emoScore');
+    const historyList=document.getElementById('history');
+
+    const EMOJI = { happy:'😊', sad:'😢', neutral:'🙂', surprised:'😲', angry:'😠' };
+
+    function toast(msg){
+      const t=document.createElement('div');
+      t.className='fixed z-50 bottom-6 left-1/2 -translate-x-1/2 bg-black text-white text-sm px-3 py-2 rounded-full shadow-lg';
+      t.textContent=msg; document.body.appendChild(t);
+      setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s'; },1400);
+      setTimeout(()=>t.remove(),1800);
+    }
+
+    async function startCamera(){
+      if(videoEl) return;
+      videoEl=document.createElement('video');
+      videoEl.autoplay=true; videoEl.playsInline=true; videoEl.muted=true;
+      videoEl.width=560; videoEl.height=420; videoEl.className='rounded-xl shadow-md';
+      try{
+        stream=await navigator.mediaDevices.getUserMedia({video:true});
+        videoEl.srcObject=stream;
+        cameraWrap.replaceChildren(videoEl);
+        snapBtn.disabled=false; analyzeBtn.disabled=true; retakeBtn.classList.add('hidden');
+        toast('เริ่มกล้องแล้ว');
+      }catch(err){
+        placeholder.querySelector('div').innerHTML = `ไม่สามารถเปิดกล้องได้<br><span class='text-xs text-red-600'>${err.message}</span>`;
+        toast('เปิดกล้องไม่สำเร็จ');
+      }
+    }
+
+    function stopCamera(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } videoEl=null; }
+
+    function captureFrame(){
+      const c=document.createElement('canvas');
+      const w=videoEl.videoWidth||560, h=videoEl.videoHeight||420;
+      c.width=w; c.height=h; c.getContext('2d').drawImage(videoEl,0,0,w,h);
+      return c.toDataURL('image/png');
+    }
+
+    startBtn.addEventListener('click', startCamera);
+
+    snapBtn.addEventListener('click', ()=>{
+      if(!videoEl) return toast('กล้องไม่พร้อม');
+      shotData = captureFrame();
+      stopCamera();
+      shotImg.src = shotData; shotImg.classList.remove('hidden');
+      noShot.classList.add('hidden');
+      analyzeBtn.disabled=false; retakeBtn.classList.remove('hidden');
+      toast('ถ่ายแล้ว');
+    });
+
+    retakeBtn.addEventListener('click', ()=>{
+      shotData=null; shotImg.classList.add('hidden'); noShot.classList.remove('hidden');
+      analyzeBtn.disabled=true; retakeBtn.classList.add('hidden');
+      startCamera();
+    });
+
+    // ===== API =====
+    async function analyzeEmotion(imageData){
+      const res = await fetch(`${API_BASE}/emotion/detect`, {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ image: imageData })
+      });
+      if(!res.ok){
+        let msg=`HTTP ${res.status}`; try{ const j=await res.json(); msg=j.message||j.error||msg; }catch{}
+        throw new Error(msg);
+      }
+      const data = await res.json();
+      // รองรับได้ทั้ง { emotion, score } หรือ { predictions:[{label,score}...] }
+      const top = data.emotion ? { label:data.emotion, score:data.score ?? null }
+        : (Array.isArray(data.predictions) ? data.predictions.sort((a,b)=> (b.score||0)-(a.score||0))[0] : null);
+      return top || { label:'neutral', score:null };
+    }
+
+    function renderResult({ label, score }){
+      const labelStr = (label||'neutral');
+      emoEmoji.textContent = EMOJI[labelStr] || '🙂';
+      emoLabel.textContent = labelStr;
+      const pct = Math.max(0, Math.min(100, Math.round((score??0)*100)));
+      emoBar.style.width = `${pct}%`;
+      emoScore.textContent = `ความเชื่อมั่น: ${score==null? '—' : pct + '%'}`;
+
+      // history
+      const li=document.createElement('li');
+      const ts = new Date().toLocaleTimeString();
+      li.textContent = `${ts} — ${labelStr}${score==null? '' : ` (${pct}%)`}`;
+      historyList.prepend(li);
+    }
+
+    analyzeBtn.addEventListener('click', async ()=>{
+      if(!shotData) return toast('ยังไม่มีภาพ');
+      analyzeBtn.disabled=true; analyzeBtn.textContent='กำลังวิเคราะห์...';
+      try{
+        const top = await analyzeEmotion(shotData);
+        renderResult(top);
+        toast('วิเคราะห์เสร็จ');
+      }catch(err){
+        console.error(err);
+        toast('วิเคราะห์ไม่สำเร็จ');
+        emoLabel.textContent='ผิดพลาด'; emoEmoji.textContent='⚠️'; emoBar.style.width='0%'; emoScore.textContent=err.message;
+      }finally{
+        analyzeBtn.disabled=false; analyzeBtn.textContent='🔎 วิเคราะห์';
+      }
+    });
+  </script>
+</body>
+</html>
